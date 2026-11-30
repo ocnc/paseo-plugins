@@ -469,7 +469,19 @@ function AgentPane({ member, family, view, onMove, canSkip }: PaneProps) {
           </Text>
           <Text style={muted}>{timeAgo(activity)}</Text>
         </View>
-        <Text style={{ color: colors.foreground, fontSize: layout.compact ? 16 : 18, fontWeight: "600" }} numberOfLines={1}>
+        {/* The card's heading: large and bold against the small muted breadcrumb above it. */}
+        <Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={{
+            marginTop: 2,
+            color: colors.foreground,
+            fontSize: layout.compact ? 18 : 22,
+            lineHeight: layout.compact ? 24 : 28,
+            fontWeight: "700",
+            letterSpacing: -0.2,
+          }}
+        >
           {title}
         </Text>
         {task ? (
