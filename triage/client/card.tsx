@@ -14,6 +14,7 @@ import { overlay, reasonColor } from "./colors";
 import { isInjected, useParentWorkspace, useTask } from "./lineage";
 import { deck, type Family, type Member } from "./queue";
 import { replyTarget } from "./reply";
+import { WorkLine } from "./work";
 import { listenForKeys } from "./web";
 
 type Colors = PluginTheme["colors"];
@@ -353,6 +354,7 @@ function AgentPane({ member, family, view, onMove, canSkip }: PaneProps) {
   const activity = useAgent(ref, (a) => a.lastActivityAt);
   const workspaceRef = useAgent(ref, (a) => a.workspace);
   const workspaceName = useWorkspace(workspaceRef ?? "", (w) => w.title || w.name);
+  const project = useWorkspace(workspaceRef ?? "", (w) => w.projectDisplayName);
   const parent = useParentWorkspace(workspaceRef);
   const task = useTask(ref);
   const [taskOpen, setTaskOpen] = useState(false);
@@ -456,9 +458,26 @@ function AgentPane({ member, family, view, onMove, canSkip }: PaneProps) {
 
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      <View style={{ paddingHorizontal: pad, paddingTop: pad - 4, paddingBottom: 10, gap: 4 }}>
+      {/* The work this card is about, in its own tinted block above the conversation. */}
+      <View
+        style={{
+          paddingHorizontal: pad,
+          paddingTop: pad - 4,
+          paddingBottom: 12,
+          gap: 6,
+          backgroundColor: overlay(colors.foreground, 0.03),
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+        }}
+      >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Text style={{ ...muted, flex: 1 }} numberOfLines={1}>
+            {project ? (
+              <Text style={{ fontSize: 11, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase" }}>
+                {project}
+                {"   "}
+              </Text>
+            ) : null}
             {parent ? (
               <Text onPress={openParent}>
                 {parent.name}
@@ -484,6 +503,7 @@ function AgentPane({ member, family, view, onMove, canSkip }: PaneProps) {
         >
           {title}
         </Text>
+        <WorkLine workspace={workspaceRef} colors={colors} />
         {task ? (
           <Text
             accessibilityRole="button"
@@ -498,7 +518,7 @@ function AgentPane({ member, family, view, onMove, canSkip }: PaneProps) {
         ) : null}
       </View>
 
-      <View style={{ flex: 1, minHeight: 0, paddingHorizontal: pad, paddingBottom: pad - 4, gap: 8 }}>
+      <View style={{ flex: 1, minHeight: 0, paddingHorizontal: pad, paddingTop: 10, paddingBottom: pad - 4, gap: 8 }}>
         {detail.isPending ? <Text style={muted}>Loading…</Text> : null}
         {detail.isError ? (
           <Text style={{ ...muted, color: colors.statusDanger }}>Could not load this agent.</Text>
