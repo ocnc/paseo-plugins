@@ -11,7 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Keyboard, Platform, Pressable, ScrollView as NativeScrollView, Text, View, type TextInput as NativeTextInput } from "react-native";
 import { overlay, reasonColor } from "./colors";
-import { isInjected, useParentWorkspace, useTask } from "./lineage";
+import { isInjected, useParentWorkspace } from "./lineage";
 import { deck, type Family, type Member } from "./queue";
 import { replyTarget } from "./reply";
 import { WorkLine } from "./work";
@@ -356,8 +356,6 @@ function AgentPane({ member, family, view, onMove, canSkip }: PaneProps) {
   const workspaceName = useWorkspace(workspaceRef ?? "", (w) => w.title || w.name);
   const project = useWorkspace(workspaceRef ?? "", (w) => w.projectDisplayName);
   const parent = useParentWorkspace(workspaceRef);
-  const task = useTask(ref);
-  const [taskOpen, setTaskOpen] = useState(false);
   const detail = useCardDetail(ref, activity);
   const permission = reason === "permission" ? (detail.data?.permission ?? null) : null;
   const question = permission ? isQuestion(permission) : false;
@@ -461,10 +459,9 @@ function AgentPane({ member, family, view, onMove, canSkip }: PaneProps) {
       {/* The work this card is about, in its own tinted block above the conversation. */}
       <View
         style={{
-          paddingHorizontal: pad,
-          paddingTop: pad - 4,
-          paddingBottom: 12,
-          gap: 6,
+          paddingHorizontal: pad + 4,
+          paddingTop: pad,
+          paddingBottom: pad,
           backgroundColor: overlay(colors.foreground, 0.03),
           borderBottomWidth: 1,
           borderBottomColor: colors.border,
@@ -493,7 +490,9 @@ function AgentPane({ member, family, view, onMove, canSkip }: PaneProps) {
           accessibilityRole="header"
           numberOfLines={1}
           style={{
-            marginTop: 2,
+            // More room above the title than below, so it anchors the block.
+            marginTop: 12,
+            marginBottom: 8,
             color: colors.foreground,
             fontSize: layout.compact ? 18 : 22,
             lineHeight: layout.compact ? 24 : 28,
@@ -504,21 +503,9 @@ function AgentPane({ member, family, view, onMove, canSkip }: PaneProps) {
           {title}
         </Text>
         <WorkLine workspace={workspaceRef} colors={colors} />
-        {task ? (
-          <Text
-            accessibilityRole="button"
-            accessibilityLabel={taskOpen ? "Collapse task" : "Expand task"}
-            onPress={() => setTaskOpen((open) => !open)}
-            numberOfLines={taskOpen ? 6 : 1}
-            style={{ ...muted, lineHeight: 17 }}
-          >
-            <Text style={{ fontWeight: "600" }}>Task </Text>
-            {taskOpen ? task : task.replace(/\s+/g, " ")}
-          </Text>
-        ) : null}
       </View>
 
-      <View style={{ flex: 1, minHeight: 0, paddingHorizontal: pad, paddingTop: 10, paddingBottom: pad - 4, gap: 8 }}>
+      <View style={{ flex: 1, minHeight: 0, paddingHorizontal: pad + 4, paddingTop: 16, paddingBottom: pad - 4, gap: 8 }}>
         {detail.isPending ? <Text style={muted}>Loading…</Text> : null}
         {detail.isError ? (
           <Text style={{ ...muted, color: colors.statusDanger }}>Could not load this agent.</Text>
