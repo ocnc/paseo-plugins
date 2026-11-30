@@ -128,18 +128,40 @@ async function listOptions() {
 }
 
 const exec = promisify(execFile);
+// Base for the new worktree: the remote's default branch, freshly fetched, the
+// same upstream ref the Paseo app defaults to. Local main can be far behind.
+// Falls back to a local branch when there's no remote (or the fetch fails).
 async function defaultBase(repo) {
-  const git = (...args) => exec("git", ["-C", repo, ...args]).then((r) => r.stdout.trim());
+  const git = (args, opts = {}) => exec("git", ["-C", repo, ...args], opts).then((r) => r.stdout.trim());
+  let remote = "origin";
+  let branch = null;
   try {
-    return (await git("symbolic-ref", "--short", "refs/remotes/origin/HEAD")).replace(/^origin\//, "");
-  } catch {}
+    const head = await git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]); // e.g. origin/main
+    [remote, branch] = [head.slice(0, head.indexOf("/")), head.slice(head.indexOf("/") + 1)];
+  } catch {
+    for (const b of ["main", "master"]) {
+      try {
+        await git(["rev-parse", "--verify", "--quiet", `refs/remotes/origin/${b}`]);
+        branch = b;
+        break;
+      } catch {}
+    }
+  }
+  if (branch) {
+    try {
+      await git(["fetch", "--quiet", "--no-tags", remote, branch], { timeout: 30_000 });
+    } catch (err) {
+      console.error(`git fetch ${remote} ${branch} failed, using last fetched ${remote}/${branch}:`, err.message);
+    }
+    return `refs/remotes/${remote}/${branch}`;
+  }
   for (const b of ["main", "master"]) {
     try {
-      await git("rev-parse", "--verify", "--quiet", `refs/heads/${b}`);
+      await git(["rev-parse", "--verify", "--quiet", `refs/heads/${b}`]);
       return b;
     } catch {}
   }
-  return git("rev-parse", "--abbrev-ref", "HEAD");
+  return git(["rev-parse", "--abbrev-ref", "HEAD"]);
 }
 
 const slugify = (s, max = 40) =>

@@ -120,6 +120,7 @@
   const cleanup = () => {
     if (typeof cancelVoice === "function") cancelVoice();
     removeEventListener("keydown", onKey, true);
+    unshield();
     chrome.runtime.onMessage.removeListener(onLevel);
     host.remove();
     delete window.__paseoUiFeedback;
@@ -144,6 +145,17 @@
     }
   }
   addEventListener("keydown", onKey, true);
+
+  // Our UI lives in a closed shadow root, so to the page a keystroke in our
+  // textarea looks like it came from a plain <div>. Site shortcuts that skip
+  // inputs (e.g. Space to open a sidebar, hold-Space for voice) would fire
+  // while typing. Swallow key events from our UI before page listeners see
+  // them. Registered after onKey, so our own handling still runs; typing is a
+  // default action, so it's unaffected.
+  const KEY_EVENTS = ["keydown", "keyup", "keypress"];
+  const shield = (e) => { if (e.composedPath().includes(host)) e.stopImmediatePropagation(); };
+  for (const t of KEY_EVENTS) addEventListener(t, shield, true);
+  const unshield = () => { for (const t of KEY_EVENTS) removeEventListener(t, shield, true); };
 
   const draw = (r) => Object.assign(sel.style, { display: "block", left: r.x + "px", top: r.y + "px", width: r.width + "px", height: r.height + "px" });
   const toRect = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });
@@ -505,6 +517,7 @@
       res = { ok: false, error: String(err.message ?? err) };
     }
     removeEventListener("keydown", onKey, true);
+    unshield();
     for (const n of [layer, hint, sel, box]) n.remove();
     host.style.cssText = "all:initial;position:fixed;z-index:2147483647;";
     host.style.display = "";
